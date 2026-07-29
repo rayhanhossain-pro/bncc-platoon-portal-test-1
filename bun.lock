@@ -1,0 +1,529 @@
+import React, { useState } from 'react';
+import { useApp } from '../context/AppContext';
+import { getTranslation } from '../utils/i18n';
+import { exportCadetsToExcel, exportCadetsToPDF, exportAlumniToExcel } from '../utils/exportUtils';
+import { generateGoogleSheetsScriptTemplate } from '../utils/sheetsSync';
+import { 
+  Shield, 
+  FileSpreadsheet, 
+  FileText, 
+  Users, 
+  CheckCircle2, 
+  XCircle, 
+  Lock, 
+  Eye, 
+  RefreshCw, 
+  Sliders, 
+  History, 
+  Download,
+  ExternalLink,
+  Code2,
+  Copy,
+  Check
+} from 'lucide-react';
+
+export const AdminDashboardView: React.FC = () => {
+  const { 
+    language, 
+    cadets, 
+    validateCadetProfile, 
+    grantCadetEditAccess, 
+    privacySettings, 
+    updatePrivacySettings, 
+    sheetsConfig, 
+    updateSheetsConfig,
+    auditLogs,
+    addAuditLog,
+    alumni
+  } = useApp();
+
+  const t = (key: Parameters<typeof getTranslation>[1]) => getTranslation(language, key);
+
+  const pendingCadets = cadets.filter(c => c.validationStatus === 'Pending');
+  const approvedCadets = cadets.filter(c => c.validationStatus === 'Approved');
+
+  const [activeAdminTab, setActiveAdminTab] = useState<'approvals' | 'privacy' | 'reports' | 'sheets' | 'audit'>('approvals');
+  const [copiedCode, setCopiedCode] = useState(false);
+
+  // Sheets config form
+  const [scriptUrlInput, setScriptUrlInput] = useState(sheetsConfig.scriptUrl);
+  const [sheetUrlInput, setSheetUrlInput] = useState(sheetsConfig.sheetUrl);
+
+  const handleSaveSheetsConfig = (e: React.FormEvent) => {
+    e.preventDefault();
+    updateSheetsConfig({
+      ...sheetsConfig,
+      scriptUrl: scriptUrlInput,
+      sheetUrl: sheetUrlInput,
+      lastSyncedAt: new Date().toISOString()
+    });
+    addAuditLog('SHEETS_SYNC', 'Updated Google Sheets Webhook Script URL configuration');
+    alert("Google Sheets configuration updated successfully!");
+  };
+
+  const copyScriptTemplate = () => {
+    navigator.clipboard.writeText(generateGoogleSheetsScriptTemplate());
+    setCopiedCode(true);
+    setTimeout(() => setCopiedCode(false), 2000);
+  };
+
+  return (
+    <div className="py-10 bg-slate-50 dark:bg-slate-900 min-h-screen transition-colors">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        {/* Admin Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/30 text-xs font-bold uppercase mb-2">
+              <Shield className="w-3.5 h-3.5 text-amber-500" />
+              <span>Platoon Command Portal</span>
+            </div>
+            <h1 className="text-3xl font-black text-slate-900 dark:text-white">
+              {t('adminTitle')}
+            </h1>
+            <p className="text-sm text-slate-600 dark:text-slate-300 font-medium">
+              Validate cadets, configure Google Sheets integration, export HQ reports, and manage field privacy.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="px-3 py-1.5 rounded-xl bg-emerald-900/80 text-emerald-300 border border-emerald-700 text-xs font-bold">
+              Active Cadets: {approvedCadets.length}
+            </span>
+            <span className="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs">
+              Pending Validation: {pendingCadets.length}
+            </span>
+          </div>
+        </div>
+
+        {/* Sub Navigation Tabs */}
+        <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-4 mb-8 overflow-x-auto">
+          
+          <button
+            onClick={() => setActiveAdminTab('approvals')}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
+              activeAdminTab === 'approvals'
+                ? 'bg-emerald-700 text-white shadow-md'
+                : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
+            }`}
+          >
+            <CheckCircle2 className="w-4 h-4 text-amber-400" />
+            <span>{t('pendingApprovals')} ({pendingCadets.length})</span>
+          </button>
+
+          <button
+            onClick={() => setActiveAdminTab('privacy')}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
+              activeAdminTab === 'privacy'
+                ? 'bg-emerald-700 text-white shadow-md'
+                : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
+            }`}
+          >
+            <Sliders className="w-4 h-4 text-amber-400" />
+            <span>Field Privacy Control</span>
+          </button>
+
+          <button
+            onClick={() => setActiveAdminTab('reports')}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
+              activeAdminTab === 'reports'
+                ? 'bg-emerald-700 text-white shadow-md'
+                : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
+            }`}
+          >
+            <Download className="w-4 h-4 text-amber-400" />
+            <span>HQ Reports (Excel / PDF)</span>
+          </button>
+
+          <button
+            onClick={() => setActiveAdminTab('sheets')}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
+              activeAdminTab === 'sheets'
+                ? 'bg-emerald-700 text-white shadow-md'
+                : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
+            }`}
+          >
+            <FileSpreadsheet className="w-4 h-4 text-amber-400" />
+            <span>Google Sheets & Form</span>
+          </button>
+
+          <button
+            onClick={() => setActiveAdminTab('audit')}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
+              activeAdminTab === 'audit'
+                ? 'bg-emerald-700 text-white shadow-md'
+                : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
+            }`}
+          >
+            <History className="w-4 h-4 text-amber-400" />
+            <span>Audit Log</span>
+          </button>
+
+        </div>
+
+        {/* Tab 1: Pending Cadet Profile Approvals */}
+        {activeAdminTab === 'approvals' && (
+          <div className="space-y-6">
+            <h2 className="text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
+              <CheckCircle2 className="w-5 h-5 text-emerald-500" />
+              <span>Pending Cadet Registrations ({pendingCadets.length})</span>
+            </h2>
+
+            {pendingCadets.length === 0 ? (
+              <div className="p-10 rounded-2xl bg-white dark:bg-slate-800 text-center border border-slate-200 dark:border-slate-700">
+                <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto mb-2" />
+                <h3 className="font-bold text-slate-900 dark:text-white">All Cadet Profiles Validated</h3>
+                <p className="text-xs text-slate-500 mt-1">There are no pending profile validation requests at this moment.</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {pendingCadets.map((cadet) => (
+                  <div
+                    key={cadet.id}
+                    className="p-6 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4"
+                  >
+                    <div className="flex items-center gap-4">
+                      <div className="w-14 h-14 rounded-full border-2 border-amber-500 overflow-hidden shrink-0">
+                        <img src={cadet.photoUrl} alt={cadet.fullName} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h3 className="font-bold text-base text-slate-900 dark:text-white">{cadet.fullName}</h3>
+                          <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-600 text-[10px] font-bold">{cadet.cadetNumber}</span>
+                        </div>
+                        <p className="text-xs text-slate-500">{cadet.institution} | Dept: {cadet.department || 'N/A'}</p>
+                        <p className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold mt-1">
+                          Phone: {cadet.phone} | Emergency: {cadet.emergencyPhone} | Blood: {cadet.bloodGroup}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        onClick={() => validateCadetProfile(cadet.id, 'Approved')}
+                        className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow"
+                      >
+                        {t('validateCadet')}
+                      </button>
+                      <button
+                        onClick={() => validateCadetProfile(cadet.id, 'Rejected')}
+                        className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs shadow"
+                      >
+                        {t('rejectCadet')}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Approved Cadets Roster with Privilege Toggles */}
+            <div className="pt-8 border-t border-slate-200 dark:border-slate-800">
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-4">
+                Approved Cadets Roster & Access Permissions ({approvedCadets.length})
+              </h3>
+
+              <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-md">
+                <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300">
+                  <thead className="bg-slate-100 dark:bg-slate-900/80 font-bold uppercase text-[10px] text-slate-500">
+                    <tr>
+                      <th className="p-3">Cadet No</th>
+                      <th className="p-3">Name</th>
+                      <th className="p-3">Rank</th>
+                      <th className="p-3">Wing</th>
+                      <th className="p-3">Phone</th>
+                      <th className="p-3">Status</th>
+                      <th className="p-3 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-700/60 font-medium">
+                    {approvedCadets.map((c) => (
+                      <tr key={c.id} className="hover:bg-slate-50 dark:hover:bg-slate-700/50">
+                        <td className="p-3 font-mono font-bold text-slate-900 dark:text-white">{c.cadetNumber}</td>
+                        <td className="p-3 font-bold">{c.fullName}</td>
+                        <td className="p-3 text-emerald-600 dark:text-emerald-400 font-semibold">{c.rank}</td>
+                        <td className="p-3">{c.wing}</td>
+                        <td className="p-3">{c.phone}</td>
+                        <td className="p-3">
+                          <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                            Validated
+                          </span>
+                        </td>
+                        <td className="p-3 text-right">
+                          <button
+                            onClick={() => grantCadetEditAccess(c.id, true)}
+                            className="px-2.5 py-1 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 text-[10px] font-bold"
+                          >
+                            Grant Edit Access
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Tab 2: Cadet Field Privacy Settings */}
+        {activeAdminTab === 'privacy' && (
+          <div className="p-8 rounded-3xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl space-y-6">
+            <div>
+              <h2 className="text-xl font-black text-slate-900 dark:text-white mb-1">
+                {t('privacySettingsTitle')}
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {t('privacyDesc')}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-semibold">
+              
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                <span>Show Phone Number to Other Cadets</span>
+                <input
+                  type="checkbox"
+                  checked={privacySettings.showPhoneToCadets}
+                  onChange={(e) => updatePrivacySettings({ ...privacySettings, showPhoneToCadets: e.target.checked })}
+                  className="w-5 h-5 text-emerald-600 rounded cursor-pointer"
+                />
+              </div>
+
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                <span>Show Emergency Contact Phone Number</span>
+                <input
+                  type="checkbox"
+                  checked={privacySettings.showEmergencyPhoneToCadets}
+                  onChange={(e) => updatePrivacySettings({ ...privacySettings, showEmergencyPhoneToCadets: e.target.checked })}
+                  className="w-5 h-5 text-emerald-600 rounded cursor-pointer"
+                />
+              </div>
+
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                <span>Show Email Address</span>
+                <input
+                  type="checkbox"
+                  checked={privacySettings.showEmailToCadets}
+                  onChange={(e) => updatePrivacySettings({ ...privacySettings, showEmailToCadets: e.target.checked })}
+                  className="w-5 h-5 text-emerald-600 rounded cursor-pointer"
+                />
+              </div>
+
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                <span>Show Blood Group</span>
+                <input
+                  type="checkbox"
+                  checked={privacySettings.showBloodGroupToCadets}
+                  onChange={(e) => updatePrivacySettings({ ...privacySettings, showBloodGroupToCadets: e.target.checked })}
+                  className="w-5 h-5 text-emerald-600 rounded cursor-pointer"
+                />
+              </div>
+
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                <span>Show Date of Birth</span>
+                <input
+                  type="checkbox"
+                  checked={privacySettings.showDOBToCadets}
+                  onChange={(e) => updatePrivacySettings({ ...privacySettings, showDOBToCadets: e.target.checked })}
+                  className="w-5 h-5 text-emerald-600 rounded cursor-pointer"
+                />
+              </div>
+
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                <span>Show Achievements & Medals</span>
+                <input
+                  type="checkbox"
+                  checked={privacySettings.showAchievementsToCadets}
+                  onChange={(e) => updatePrivacySettings({ ...privacySettings, showAchievementsToCadets: e.target.checked })}
+                  className="w-5 h-5 text-emerald-600 rounded cursor-pointer"
+                />
+              </div>
+
+            </div>
+          </div>
+        )}
+
+        {/* Tab 3: HQ Report Exporter (Excel & PDF) */}
+        {activeAdminTab === 'reports' && (
+          <div className="p-8 rounded-3xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl space-y-6">
+            <div>
+              <h2 className="text-xl font-black text-slate-900 dark:text-white mb-1">
+                {t('exportTitle')}
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {t('exportDesc')}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              
+              <div className="p-6 rounded-2xl bg-emerald-950/20 border border-emerald-500/30 space-y-3">
+                <FileSpreadsheet className="w-8 h-8 text-emerald-500" />
+                <h3 className="font-bold text-base text-slate-900 dark:text-white">Cadet Nominal Roll (.xlsx)</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Export complete cadet roster with military ranks, contact details, blood groups, and status for Microsoft Excel.</p>
+                <button
+                  onClick={() => {
+                    exportCadetsToExcel(cadets);
+                    addAuditLog('EXCEL_EXPORT', 'Exported Cadet Nominal Roll to Excel (.xlsx)');
+                  }}
+                  className="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs shadow"
+                >
+                  {t('exportExcelBtn')}
+                </button>
+              </div>
+
+              <div className="p-6 rounded-2xl bg-slate-900 text-white border border-slate-700 space-y-3">
+                <FileText className="w-8 h-8 text-amber-400" />
+                <h3 className="font-bold text-base text-white">Battalion Official PDF Report</h3>
+                <p className="text-xs text-slate-300">Generates formatted PDF document with official BNCC header, sl numbers, rank roll, and signature area for Battalion Commander.</p>
+                <button
+                  onClick={() => {
+                    exportCadetsToPDF(approvedCadets);
+                    addAuditLog('EXCEL_EXPORT', 'Generated Official PDF Report for Battalion HQ');
+                  }}
+                  className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow"
+                >
+                  {t('exportPdfBtn')}
+                </button>
+              </div>
+
+              <div className="p-6 rounded-2xl bg-slate-900 text-white border border-slate-700 space-y-3">
+                <Users className="w-8 h-8 text-emerald-400" />
+                <h3 className="font-bold text-base text-white">Alumni Directory Export (.xlsx)</h3>
+                <p className="text-xs text-slate-300">Export ex-cadet veteran directory including passing years, current professions, and contact numbers into Excel.</p>
+                <button
+                  onClick={() => {
+                    exportAlumniToExcel(alumni);
+                    addAuditLog('EXCEL_EXPORT', 'Exported Alumni Directory to Excel (.xlsx)');
+                  }}
+                  className="w-full py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white font-bold text-xs shadow"
+                >
+                  Export Alumni Excel
+                </button>
+              </div>
+
+            </div>
+          </div>
+        )}
+
+        {/* Tab 4: Google Sheets & Webhook Configuration */}
+        {activeAdminTab === 'sheets' && (
+          <div className="p-8 rounded-3xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl space-y-6">
+            <div>
+              <h2 className="text-xl font-black text-slate-900 dark:text-white mb-1">
+                {t('sheetsTitle')}
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {t('sheetsDesc')}
+              </p>
+            </div>
+
+            <form onSubmit={handleSaveSheetsConfig} className="space-y-4 text-xs font-semibold max-w-2xl">
+              <div>
+                <label className="block text-slate-600 dark:text-slate-300 mb-1">Google Apps Script Web App URL (Webhook POST)</label>
+                <input
+                  type="url"
+                  required
+                  value={scriptUrlInput}
+                  onChange={(e) => setScriptUrlInput(e.target.value)}
+                  placeholder="https://script.google.com/macros/s/.../exec"
+                  className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-mono"
+                />
+              </div>
+
+              <div>
+                <label className="block text-slate-600 dark:text-slate-300 mb-1">Google Sheet Public View URL</label>
+                <input
+                  type="url"
+                  value={sheetUrlInput}
+                  onChange={(e) => setSheetUrlInput(e.target.value)}
+                  placeholder="https://docs.google.com/spreadsheets/d/.../edit"
+                  className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-mono"
+                />
+              </div>
+
+              <div className="flex items-center gap-3 pt-2">
+                <button
+                  type="submit"
+                  className="px-6 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs shadow-md"
+                >
+                  Save Webhook Configuration
+                </button>
+
+                <a
+                  href={sheetsConfig.sheetUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs inline-flex items-center gap-1.5"
+                >
+                  <span>Open Master Google Sheet</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
+            </form>
+
+            {/* Google Apps Script Code Template Drawer */}
+            <div className="p-6 rounded-2xl bg-slate-900 text-slate-200 border border-slate-800 space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="font-bold text-white text-sm flex items-center gap-2">
+                  <Code2 className="w-4 h-4 text-amber-400" />
+                  <span>Google Apps Script Code Template (Copy into Google Sheets)</span>
+                </h3>
+                <button
+                  onClick={copyScriptTemplate}
+                  className="px-3 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1"
+                >
+                  {copiedCode ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copiedCode ? 'Copied!' : 'Copy Apps Script Code'}</span>
+                </button>
+              </div>
+
+              <pre className="p-4 rounded-xl bg-slate-950 text-[11px] font-mono overflow-x-auto text-emerald-400 border border-slate-800">
+                {generateGoogleSheetsScriptTemplate()}
+              </pre>
+            </div>
+          </div>
+        )}
+
+        {/* Tab 5: System Audit Log */}
+        {activeAdminTab === 'audit' && (
+          <div className="p-8 rounded-3xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl space-y-6">
+            <div>
+              <h2 className="text-xl font-black text-slate-900 dark:text-white mb-1">
+                {t('auditLogTitle')}
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Records of profile edits, admin validations, notice publications, and export triggers.
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              {auditLogs.map((log) => (
+                <div
+                  key={log.id}
+                  className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 flex items-start justify-between gap-4 text-xs"
+                >
+                  <div>
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="px-2 py-0.5 rounded bg-emerald-900 text-emerald-200 text-[10px] font-extrabold uppercase">
+                        {log.action}
+                      </span>
+                      <strong className="text-slate-900 dark:text-white font-bold">{log.actorName}</strong>
+                      <span className="text-slate-400">({log.actorRole})</span>
+                    </div>
+                    <p className="text-slate-700 dark:text-slate-300">{log.details}</p>
+                  </div>
+                  <span className="text-[10px] text-slate-400 shrink-0">
+                    {new Date(log.timestamp).toLocaleString()}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+      </div>
+    </div>
+  );
+};

@@ -1,0 +1,45 @@
+import React from 'react';
+import { AppProvider, useApp } from './context/AppContext';
+import { Navbar } from './components/Navbar';
+import { Footer } from './components/Footer';
+
+// Views
+import { LandingView } from './views/LandingView';
+import { CadetsDirectoryView } from './views/CadetsDirectoryView';
+import { CadetProfileView } from './views/CadetProfileView';
+import { ProfileRegistrationView } from './views/ProfileRegistrationView';
+import { EventsView } from './views/EventsView';
+import { NoticeBoardView } from './views/NoticeBoardView';
+import { AlumniView } from './views/AlumniView';
+import { ContactView } from './views/ContactView';
+import { AdminDashboardView } from './views/AdminDashboardView';
+
+const MainContent: React.FC = () => {
+  const { activeTab } = useApp();
+
+  return (
+    <main className="flex-1">
+      {activeTab === 'landing' && <LandingView />}
+      {activeTab === 'directory' && <CadetsDirectoryView />}
+      {activeTab === 'profile' && <CadetProfileView />}
+      {activeTab === 'register' && <ProfileRegistrationView />}
+      {activeTab === 'events' && <EventsView />}
+      {activeTab === 'notices' && <NoticeBoardView />}
+      {activeTab === 'alumni' && <AlumniView />}
+      {activeTab === 'contact' && <ContactView />}
+      {activeTab === 'admin' && <AdminDashboardView />}
+    </main>
+  );
+};
+
+export default function App() {
+  return (
+    <AppProvider>
+      <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 selection:bg-emerald-500 selection:text-white transition-colors duration-200">
+        <Navbar />
+        <MainContent />
+        <Footer />
+      </div>
+    </AppProvider>
+  );
+}

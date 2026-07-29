@@ -1,0 +1,252 @@
+import React, { useState } from 'react';
+import { useApp } from '../context/AppContext';
+import { getTranslation } from '../utils/i18n';
+import { Calendar, MapPin, Users, Award, Plus, X, Image as ImageIcon } from 'lucide-react';
+import { PlatoonEvent } from '../types';
+
+export const EventsView: React.FC = () => {
+  const { language, events, addEvent, auth } = useApp();
+  const t = (key: Parameters<typeof getTranslation>[1]) => getTranslation(language, key);
+
+  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [addModalOpen, setAddModalOpen] = useState(false);
+  const [newEvent, setNewEvent] = useState<Omit<PlatoonEvent, 'id'>>({
+    title: '',
+    titleBn: '',
+    description: '',
+    descriptionBn: '',
+    date: new Date().toISOString().split('T')[0],
+    location: 'Dhaka Cantonment',
+    category: 'Annual Camp',
+    imageUrl: 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&q=80&w=800',
+    participatedCadetCount: 25,
+    featured: false
+  });
+
+  const categories = ['All', 'Annual Camp', 'Firing Camp', 'Drill Competition', 'Social Service', 'National Day', 'Cultural'];
+
+  const filteredEvents = selectedCategory === 'All'
+    ? events
+    : events.filter(e => e.category === selectedCategory);
+
+  const handleCreateEvent = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newEvent.title) return;
+    addEvent(newEvent);
+    setAddModalOpen(false);
+  };
+
+  return (
+    <div className="py-12 bg-slate-50 dark:bg-slate-900 min-h-screen transition-colors">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-xs font-bold uppercase mb-2">
+              <Calendar className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              <span>Platoon Milestones</span>
+            </div>
+            <h1 className="text-3xl font-black text-slate-900 dark:text-white">
+              {t('eventsPageTitle')}
+            </h1>
+            <p className="text-sm text-slate-600 dark:text-slate-300 font-medium">
+              {t('eventsPageSubtitle')}
+            </p>
+          </div>
+
+          {auth.role === 'admin' && (
+            <button
+              onClick={() => setAddModalOpen(true)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold shadow-lg"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Publish New Event</span>
+            </button>
+          )}
+        </div>
+
+        {/* Category Filters */}
+        <div className="flex flex-wrap items-center gap-2 mb-8">
+          {categories.map((cat) => (
+            <button
+              key={cat}
+              onClick={() => setSelectedCategory(cat)}
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+                selectedCategory === cat
+                  ? 'bg-emerald-700 text-white shadow-md'
+                  : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
+              }`}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+
+        {/* Events Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          {filteredEvents.map((event) => (
+            <div
+              key={event.id}
+              className="rounded-3xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl overflow-hidden flex flex-col justify-between group hover:-translate-y-1 transition-all"
+            >
+              <div>
+                <div className="w-full h-52 overflow-hidden relative">
+                  <img
+                    src={event.imageUrl}
+                    alt={event.title}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 brightness-95"
+                    referrerPolicy="no-referrer"
+                  />
+                  <span className="absolute top-4 left-4 px-3 py-1 rounded-full bg-slate-900/90 text-amber-400 text-[10px] font-extrabold uppercase border border-amber-500/30 backdrop-blur-md">
+                    {event.category}
+                  </span>
+                </div>
+
+                <div className="p-6">
+                  <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-semibold mb-2">
+                    <Calendar className="w-3.5 h-3.5 text-emerald-500" />
+                    <span>{event.date}</span>
+                    <span>•</span>
+                    <MapPin className="w-3.5 h-3.5 text-emerald-500" />
+                    <span className="truncate">{event.location}</span>
+                  </div>
+
+                  <h3 className="text-lg font-extrabold text-slate-900 dark:text-white mb-2 leading-snug">
+                    {language === 'bn' ? event.titleBn : event.title}
+                  </h3>
+
+                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-3">
+                    {language === 'bn' ? event.descriptionBn : event.description}
+                  </p>
+                </div>
+              </div>
+
+              <div className="px-6 pb-6 pt-2 border-t border-slate-100 dark:border-slate-700/60 flex items-center justify-between text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                <span className="flex items-center gap-1.5">
+                  <Users className="w-4 h-4 text-emerald-500" />
+                  <span>{event.participatedCadetCount} Cadets Participated</span>
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+
+      </div>
+
+      {/* Admin Add Event Modal */}
+      {addModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b pb-3">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                Publish Platoon Event / Achievement
+              </h3>
+              <button onClick={() => setAddModalOpen(false)} className="text-slate-400 hover:text-white">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateEvent} className="space-y-3 text-xs font-medium">
+              <div>
+                <label className="block text-slate-500 dark:text-slate-400 mb-1">Event Title (English) *</label>
+                <input
+                  type="text"
+                  required
+                  value={newEvent.title}
+                  onChange={(e) => setNewEvent({ ...newEvent, title: e.target.value })}
+                  className="w-full p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border text-slate-900 dark:text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-slate-500 dark:text-slate-400 mb-1">Event Title (Bangla)</label>
+                <input
+                  type="text"
+                  value={newEvent.titleBn}
+                  onChange={(e) => setNewEvent({ ...newEvent, titleBn: e.target.value })}
+                  className="w-full p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border text-slate-900 dark:text-white"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-slate-500 dark:text-slate-400 mb-1">Category</label>
+                  <select
+                    value={newEvent.category}
+                    onChange={(e) => setNewEvent({ ...newEvent, category: e.target.value as any })}
+                    className="w-full p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border text-slate-900 dark:text-white font-bold"
+                  >
+                    <option value="Annual Camp">Annual Camp</option>
+                    <option value="Firing Camp">Firing Camp</option>
+                    <option value="Drill Competition">Drill Competition</option>
+                    <option value="Social Service">Social Service</option>
+                    <option value="National Day">National Day</option>
+                    <option value="Cultural">Cultural</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-slate-500 dark:text-slate-400 mb-1">Date</label>
+                  <input
+                    type="date"
+                    value={newEvent.date}
+                    onChange={(e) => setNewEvent({ ...newEvent, date: e.target.value })}
+                    className="w-full p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border text-slate-900 dark:text-white"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-slate-500 dark:text-slate-400 mb-1">Location</label>
+                <input
+                  type="text"
+                  value={newEvent.location}
+                  onChange={(e) => setNewEvent({ ...newEvent, location: e.target.value })}
+                  className="w-full p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border text-slate-900 dark:text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-slate-500 dark:text-slate-400 mb-1">Description (English)</label>
+                <textarea
+                  rows={2}
+                  value={newEvent.description}
+                  onChange={(e) => setNewEvent({ ...newEvent, description: e.target.value })}
+                  className="w-full p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border text-slate-900 dark:text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-slate-500 dark:text-slate-400 mb-1">Photo URL</label>
+                <input
+                  type="text"
+                  value={newEvent.imageUrl}
+                  onChange={(e) => setNewEvent({ ...newEvent, imageUrl: e.target.value })}
+                  className="w-full p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border text-slate-900 dark:text-white"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-3 border-t">
+                <button
+                  type="button"
+                  onClick={() => setAddModalOpen(false)}
+                  className="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-1.5 rounded-lg bg-emerald-700 text-white font-bold"
+                >
+                  Publish Event
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+};

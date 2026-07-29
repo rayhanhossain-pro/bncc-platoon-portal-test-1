@@ -1,0 +1,570 @@
+import React, { useState } from 'react';
+import { useApp } from '../context/AppContext';
+import { getTranslation } from '../utils/i18n';
+import { CadetProfile, CadetAchievement } from '../types';
+import { 
+  UserCheck, 
+  ShieldCheck, 
+  Clock, 
+  XCircle, 
+  Edit, 
+  PlusCircle, 
+  Award, 
+  Phone, 
+  Mail, 
+  MapPin, 
+  Calendar, 
+  Droplet, 
+  Building, 
+  CheckCircle2, 
+  ArrowLeft,
+  X,
+  Save,
+  Check,
+  ShieldAlert
+} from 'lucide-react';
+
+export const CadetProfileView: React.FC = () => {
+  const { 
+    language, 
+    cadets, 
+    selectedCadetId, 
+    auth, 
+    updateCadetProfile, 
+    validateCadetProfile, 
+    addCadetAchievement, 
+    setActiveTab,
+    privacySettings
+  } = useApp();
+
+  const t = (key: Parameters<typeof getTranslation>[1]) => getTranslation(language, key);
+
+  // Find targeted cadet
+  const cadet = cadets.find(c => c.id === selectedCadetId) || cadets[0];
+
+  const isAdmin = auth.role === 'admin';
+  const isOwnProfile = auth.role === 'cadet' && auth.cadetProfileId === cadet.id;
+  const canEdit = isAdmin || isOwnProfile || auth.canEditOthers;
+
+  // Edit Profile Modal state
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [editForm, setEditForm] = useState<Partial<CadetProfile>>({});
+
+  // Add Achievement Modal state
+  const [achModalOpen, setAchModalOpen] = useState(false);
+  const [achForm, setAchForm] = useState<Omit<CadetAchievement, 'id'>>({
+    title: '',
+    description: '',
+    date: new Date().toISOString().split('T')[0],
+    category: 'Camp',
+    imageUrl: '',
+    verified: true
+  });
+
+  const handleOpenEditModal = () => {
+    setEditForm({
+      fullName: cadet.fullName,
+      fullNameBn: cadet.fullNameBn,
+      phone: cadet.phone,
+      emergencyPhone: cadet.emergencyPhone,
+      email: cadet.email,
+      address: cadet.address,
+      department: cadet.department,
+      bio: cadet.bio,
+      skills: cadet.skills,
+      campsAttended: cadet.campsAttended,
+      rank: cadet.rank,
+      wing: cadet.wing
+    });
+    setEditModalOpen(true);
+  };
+
+  const handleSaveProfile = (e: React.FormEvent) => {
+    e.preventDefault();
+    updateCadetProfile(cadet.id, editForm);
+    setEditModalOpen(false);
+  };
+
+  const handleAddAchievementSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!achForm.title) return;
+    addCadetAchievement(cadet.id, achForm);
+    setAchForm({
+      title: '',
+      description: '',
+      date: new Date().toISOString().split('T')[0],
+      category: 'Camp',
+      imageUrl: '',
+      verified: true
+    });
+    setAchModalOpen(false);
+  };
+
+  return (
+    <div className="py-10 bg-slate-50 dark:bg-slate-900 min-h-screen transition-colors">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        {/* Navigation & Back button */}
+        <div className="flex items-center justify-between mb-6">
+          <button
+            onClick={() => setActiveTab('directory')}
+            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold border border-slate-200 dark:border-slate-700 shadow-sm hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back to Directory</span>
+          </button>
+
+          {/* Action Buttons: Edit & Add Achievement */}
+          <div className="flex items-center gap-3">
+            {canEdit && (
+              <button
+                onClick={handleOpenEditModal}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold shadow-md transition-colors"
+              >
+                <Edit className="w-4 h-4" />
+                <span>{t('editProfile')}</span>
+              </button>
+            )}
+
+            <button
+              onClick={() => setAchModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold shadow-md transition-colors"
+            >
+              <PlusCircle className="w-4 h-4" />
+              <span>{t('addAchievement')}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Validation Pending Banner */}
+        {cadet.validationStatus === 'Pending' && (
+          <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/40 text-amber-900 dark:text-amber-200 text-xs mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-md">
+            <div className="flex items-center gap-3">
+              <Clock className="w-5 h-5 text-amber-500 shrink-0" />
+              <div>
+                <strong className="font-bold">{t('statusPending')}</strong>
+                <p className="mt-0.5 text-slate-600 dark:text-slate-300">{t('profilePendingNotice')}</p>
+              </div>
+            </div>
+
+            {isAdmin && (
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  onClick={() => validateCadetProfile(cadet.id, 'Approved')}
+                  className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow"
+                >
+                  Approve Cadet
+                </button>
+                <button
+                  onClick={() => validateCadetProfile(cadet.id, 'Rejected')}
+                  className="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold shadow"
+                >
+                  Reject
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Main Profile Header Card */}
+        <div className="rounded-3xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/80 shadow-xl overflow-hidden mb-8">
+          
+          {/* Top Banner Accent */}
+          <div className="h-32 bg-gradient-to-r from-emerald-800 via-emerald-900 to-slate-900 relative">
+            <div className="absolute top-4 right-6 flex items-center gap-2">
+              <span className="px-3 py-1 rounded-full bg-emerald-950/80 text-emerald-300 border border-emerald-500 text-xs font-bold uppercase tracking-wider">
+                {cadet.wing} Wing
+              </span>
+              <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${
+                cadet.validationStatus === 'Approved' 
+                  ? 'bg-emerald-600 text-white' 
+                  : 'bg-amber-500 text-slate-950'
+              }`}>
+                {cadet.validationStatus}
+              </span>
+            </div>
+          </div>
+
+          {/* Profile Details Container */}
+          <div className="px-6 sm:px-8 pb-8 relative -mt-16">
+            <div className="flex flex-col sm:flex-row items-center sm:items-end gap-6 mb-6">
+              
+              {/* Cadet Avatar */}
+              <div className="w-32 h-32 rounded-2xl border-4 border-white dark:border-slate-800 shadow-2xl overflow-hidden bg-slate-900 shrink-0">
+                <img
+                  src={cadet.photoUrl || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=400"}
+                  alt={cadet.fullName}
+                  className="w-full h-full object-cover"
+                  referrerPolicy="no-referrer"
+                />
+              </div>
+
+              {/* Title & Cadet Number */}
+              <div className="text-center sm:text-left space-y-1">
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+                  {language === 'bn' ? cadet.fullNameBn : cadet.fullName}
+                </h1>
+                <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
+                  {cadet.rank} • {cadet.cadetNumber}
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {cadet.regiment} | {cadet.battalion} | {cadet.platoon}
+                </p>
+              </div>
+
+            </div>
+
+            {/* Bio */}
+            {cadet.bio && (
+              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700/60 mb-6 italic">
+                “{cadet.bio}”
+              </p>
+            )}
+
+            {/* Key Particulars Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs font-medium">
+              
+              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-700/50">
+                <div className="text-slate-400 font-bold uppercase text-[10px] mb-1">{t('institution')}</div>
+                <div className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                  <Building className="w-4 h-4 text-emerald-500 shrink-0" />
+                  <span>{cadet.institution} ({cadet.department || 'N/A'})</span>
+                </div>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-700/50">
+                <div className="text-slate-400 font-bold uppercase text-[10px] mb-1">{t('phone')}</div>
+                <div className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                  <Phone className="w-4 h-4 text-emerald-500 shrink-0" />
+                  <span>{cadet.phone}</span>
+                </div>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-700/50">
+                <div className="text-slate-400 font-bold uppercase text-[10px] mb-1">{t('emergencyPhone')}</div>
+                <div className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                  <Phone className="w-4 h-4 text-red-500 shrink-0" />
+                  <span>{cadet.emergencyPhone}</span>
+                </div>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-700/50">
+                <div className="text-slate-400 font-bold uppercase text-[10px] mb-1">{t('email')}</div>
+                <div className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5 truncate">
+                  <Mail className="w-4 h-4 text-emerald-500 shrink-0" />
+                  <span className="truncate">{cadet.email}</span>
+                </div>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-700/50">
+                <div className="text-slate-400 font-bold uppercase text-[10px] mb-1">{t('bloodGroup')}</div>
+                <div className="font-bold text-red-600 dark:text-red-400 flex items-center gap-1.5">
+                  <Droplet className="w-4 h-4 fill-red-500" />
+                  <span>{cadet.bloodGroup}</span>
+                </div>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-700/50">
+                <div className="text-slate-400 font-bold uppercase text-[10px] mb-1">{t('joiningYear')}</div>
+                <div className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                  <Calendar className="w-4 h-4 text-amber-500 shrink-0" />
+                  <span>{cadet.joiningYear}</span>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+        </div>
+
+        {/* Section 2: Special Skills & Camps Attended */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+          
+          {/* Skills */}
+          <div className="p-6 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-lg">
+            <h3 className="text-base font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+              <CheckCircle2 className="w-5 h-5 text-emerald-500" />
+              <span>{t('skills')}</span>
+            </h3>
+
+            {cadet.skills && cadet.skills.length > 0 ? (
+              <div className="flex flex-wrap gap-2">
+                {cadet.skills.map((skill, i) => (
+                  <span
+                    key={i}
+                    className="px-3 py-1.5 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-xs font-semibold border border-emerald-300 dark:border-emerald-800"
+                  >
+                    🎯 {skill}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-slate-500">No special skills listed yet.</p>
+            )}
+          </div>
+
+          {/* Camps */}
+          <div className="p-6 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-lg">
+            <h3 className="text-base font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+              <Award className="w-5 h-5 text-amber-500" />
+              <span>{t('camps')}</span>
+            </h3>
+
+            {cadet.campsAttended && cadet.campsAttended.length > 0 ? (
+              <ul className="space-y-2 text-xs font-semibold">
+                {cadet.campsAttended.map((camp, i) => (
+                  <li key={i} className="flex items-center gap-2 text-slate-800 dark:text-slate-200 p-2 rounded-lg bg-slate-50 dark:bg-slate-900/60">
+                    <span className="w-2 h-2 rounded-full bg-amber-500" />
+                    <span>{camp}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-xs text-slate-500">No camp exercises attended yet.</p>
+            )}
+          </div>
+
+        </div>
+
+        {/* Section 3: Cadet Achievements & Medals Showcase */}
+        <div className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl mb-8">
+          <div className="flex items-center justify-between mb-6">
+            <h3 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <Award className="w-6 h-6 text-amber-500" />
+              <span>{t('achievements')}</span>
+            </h3>
+
+            <button
+              onClick={() => setAchModalOpen(true)}
+              className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition-colors"
+            >
+              + Add Badge / Achievement
+            </button>
+          </div>
+
+          {cadet.achievements && cadet.achievements.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {cadet.achievements.map((ach) => (
+                <div
+                  key={ach.id}
+                  className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 flex items-start gap-4"
+                >
+                  <div className="w-12 h-12 rounded-xl bg-amber-500/20 text-amber-500 flex items-center justify-center shrink-0 border border-amber-500/30">
+                    <Award className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <span className="px-2 py-0.5 rounded bg-emerald-900 text-emerald-200 text-[10px] font-bold uppercase">
+                      {ach.category}
+                    </span>
+                    <h4 className="font-bold text-sm text-slate-900 dark:text-white mt-1">
+                      {ach.title}
+                    </h4>
+                    <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
+                      {ach.description}
+                    </p>
+                    <span className="text-[10px] text-slate-400 block mt-2">
+                      📅 Awarded on: {ach.date}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="p-8 text-center bg-slate-50 dark:bg-slate-900/50 rounded-xl border border-dashed border-slate-300 dark:border-slate-700">
+              <Award className="w-10 h-10 text-slate-400 mx-auto mb-2" />
+              <p className="text-xs text-slate-500">
+                No achievements recorded yet. Click '+ Add Badge / Achievement' above to add awards, marksman badges, or drill medals.
+              </p>
+            </div>
+          )}
+        </div>
+
+      </div>
+
+      {/* Edit Profile Modal */}
+      {editModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 my-8">
+            <div className="flex items-center justify-between border-b pb-4 border-slate-200 dark:border-slate-800">
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                Edit Cadet Particulars — {cadet.fullName}
+              </h3>
+              <button onClick={() => setEditModalOpen(false)} className="text-slate-400 hover:text-white">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveProfile} className="space-y-4 text-xs font-medium">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-slate-500 dark:text-slate-400 mb-1">Full Name (English)</label>
+                  <input
+                    type="text"
+                    value={editForm.fullName || ''}
+                    onChange={(e) => setEditForm({ ...editForm, fullName: e.target.value })}
+                    className="w-full p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border text-slate-900 dark:text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-slate-500 dark:text-slate-400 mb-1">Full Name (Bangla)</label>
+                  <input
+                    type="text"
+                    value={editForm.fullNameBn || ''}
+                    onChange={(e) => setEditForm({ ...editForm, fullNameBn: e.target.value })}
+                    className="w-full p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border text-slate-900 dark:text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-slate-500 dark:text-slate-400 mb-1">Phone Number</label>
+                  <input
+                    type="text"
+                    value={editForm.phone || ''}
+                    onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
+                    className="w-full p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border text-slate-900 dark:text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-slate-500 dark:text-slate-400 mb-1">Emergency Phone</label>
+                  <input
+                    type="text"
+                    value={editForm.emergencyPhone || ''}
+                    onChange={(e) => setEditForm({ ...editForm, emergencyPhone: e.target.value })}
+                    className="w-full p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border text-slate-900 dark:text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-slate-500 dark:text-slate-400 mb-1">Email</label>
+                  <input
+                    type="email"
+                    value={editForm.email || ''}
+                    onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+                    className="w-full p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border text-slate-900 dark:text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-slate-500 dark:text-slate-400 mb-1">Department</label>
+                  <input
+                    type="text"
+                    value={editForm.department || ''}
+                    onChange={(e) => setEditForm({ ...editForm, department: e.target.value })}
+                    className="w-full p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border text-slate-900 dark:text-white"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-slate-500 dark:text-slate-400 mb-1">Bio / Particulars Summary</label>
+                <textarea
+                  rows={2}
+                  value={editForm.bio || ''}
+                  onChange={(e) => setEditForm({ ...editForm, bio: e.target.value })}
+                  className="w-full p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border text-slate-900 dark:text-white"
+                />
+              </div>
+
+              <div className="flex justify-end gap-3 pt-4 border-t">
+                <button
+                  type="button"
+                  onClick={() => setEditModalOpen(false)}
+                  className="px-4 py-2 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-lg bg-emerald-700 text-white font-bold"
+                >
+                  Save Profile Changes
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Add Achievement Modal */}
+      {achModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b pb-3">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                Add Cadet Achievement / Medal
+              </h3>
+              <button onClick={() => setAchModalOpen(false)} className="text-slate-400 hover:text-white">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleAddAchievementSubmit} className="space-y-3 text-xs font-medium">
+              <div>
+                <label className="block text-slate-500 dark:text-slate-400 mb-1">Achievement Title *</label>
+                <input
+                  type="text"
+                  required
+                  value={achForm.title}
+                  onChange={(e) => setAchForm({ ...achForm, title: e.target.value })}
+                  placeholder="e.g. Best Marksman Gold Medal"
+                  className="w-full p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border text-slate-900 dark:text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-slate-500 dark:text-slate-400 mb-1">Category</label>
+                <select
+                  value={achForm.category}
+                  onChange={(e) => setAchForm({ ...achForm, category: e.target.value as any })}
+                  className="w-full p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border text-slate-900 dark:text-white"
+                >
+                  <option value="Camp">Camp Award</option>
+                  <option value="Firing">Firing Competition</option>
+                  <option value="Drill">Drill Medal</option>
+                  <option value="Sports">Sports & Physical</option>
+                  <option value="Cultural">Cultural & Debating</option>
+                  <option value="National">National Parade Award</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-slate-500 dark:text-slate-400 mb-1">Description</label>
+                <textarea
+                  rows={2}
+                  value={achForm.description}
+                  onChange={(e) => setAchForm({ ...achForm, description: e.target.value })}
+                  placeholder="Details about the award or camp score..."
+                  className="w-full p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border text-slate-900 dark:text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-slate-500 dark:text-slate-400 mb-1">Award Date</label>
+                <input
+                  type="date"
+                  value={achForm.date}
+                  onChange={(e) => setAchForm({ ...achForm, date: e.target.value })}
+                  className="w-full p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border text-slate-900 dark:text-white"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-3 border-t">
+                <button
+                  type="button"
+                  onClick={() => setAchModalOpen(false)}
+                  className="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-bold"
+                >
+                  Save Achievement
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+};
